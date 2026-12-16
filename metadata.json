@@ -1,0 +1,6 @@
+{
+  "name": "DEA Labs Land Chat",
+  "description": "Offline-first Android LAN Chat App (Java + XML, Material Components) with Crimson Noir design, interactive live simulator, and full source exporter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

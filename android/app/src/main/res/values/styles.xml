@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TextAppearance.Crimson.Display" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/font_sora_bold</item>
+        <item name="android:fontFamily">@font/font_sora_bold</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+    </style>
+
+    <style name="TextAppearance.Crimson.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/font_sora_semibold</item>
+        <item name="android:fontFamily">@font/font_sora_semibold</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+    </style>
+
+    <style name="TextAppearance.Crimson.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/font_jakarta</item>
+        <item name="android:fontFamily">@font/font_jakarta</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.Crimson.Mono" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/font_mono</item>
+        <item name="android:fontFamily">@font/font_mono</item>
+        <item name="android:textColor">@color/noir_text_secondary</item>
+    </style>
+
+    <style name="Widget.Crimson.PillButton" parent="Widget.Material3.Button">
+        <item name="android:background">@drawable/bg_crimson_gradient</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/noir_text_white</item>
+        <item name="android:fontFamily">@font/font_sora_semibold</item>
+        <item name="android:stateListAnimator">@animator/press_scale_animator</item>
+        <item name="android:elevation">@dimen/glow_elevation</item>
+        <item name="android:outlineAmbientShadowColor">@color/crimson_glow_shadow</item>
+        <item name="android:outlineSpotShadowColor">@color/crimson_primary</item>
+        <item name="cornerRadius">@dimen/pill_radius</item>
+    </style>
+
+    <style name="Widget.Crimson.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/noir_card</item>
+        <item name="strokeColor">@color/noir_divider</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">@dimen/card_radius</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <style name="Widget.Crimson.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/selector_switch_thumb</item>
+        <item name="trackTint">@color/selector_switch_track</item>
+    </style>
+</resources>

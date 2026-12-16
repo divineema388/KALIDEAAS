@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/noir_bg">
+
+    <View
+        android:id="@+id/splashGlow"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:alpha="0.35"
+        android:background="@drawable/bg_crimson_gradient"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.42" />
+
+    <ImageView
+        android:id="@+id/ivSplashLogo"
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/ic_dea_logo"
+        app:layout_constraintBottom_toBottomOf="@+id/splashGlow"
+        app:layout_constraintEnd_toEndOf="@+id/splashGlow"
+        app:layout_constraintStart_toStartOf="@+id/splashGlow"
+        app:layout_constraintTop_toTopOf="@+id/splashGlow" />
+
+    <TextView
+        android:id="@+id/tvDeaLabs"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:fontFamily="@font/font_sora_bold"
+        android:letterSpacing="0.28"
+        android:text="@string/brand_dea_labs"
+        android:textColor="@color/noir_text_white"
+        android:textSize="26sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/ivSplashLogo" />
+
+    <TextView
+        android:id="@+id/tvLandChat"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/font_sora_semibold"
+        android:letterSpacing="0.34"
+        android:text="@string/brand_land_chat"
+        android:textColor="@color/crimson_hot"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvDeaLabs" />
+
+    <TextView
+        android:id="@+id/tvTagline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="48dp"
+        android:fontFamily="@font/font_jakarta"
+        android:text="@string/splash_tagline"
+        android:textColor="@color/noir_text_secondary"
+        android:textSize="14sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

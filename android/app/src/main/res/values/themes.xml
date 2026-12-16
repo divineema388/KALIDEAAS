@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CrimsonNoir" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/crimson_primary</item>
+        <item name="colorPrimaryVariant">@color/crimson_deep</item>
+        <item name="colorSecondary">@color/crimson_hot</item>
+        <item name="android:colorBackground">@color/noir_bg</item>
+        <item name="colorSurface">@color/noir_surface</item>
+        <item name="colorSurfaceVariant">@color/noir_card</item>
+        <item name="colorOnPrimary">@color/noir_text_white</item>
+        <item name="colorOnBackground">@color/noir_text_primary</item>
+        <item name="colorOnSurface">@color/noir_text_primary</item>
+        <item name="colorOutline">@color/noir_divider</item>
+        <item name="android:statusBarColor">@color/noir_bg</item>
+        <item name="android:navigationBarColor">@color/noir_surface</item>
+        <item name="android:windowBackground">@color/noir_bg</item>
+        <item name="android:fontFamily">@font/font_jakarta</item>
+        <item name="fontFamily">@font/font_jakarta</item>
+        <item name="android:windowActivityTransitions">true</item>
+        <item name="android:windowContentTransitions">true</item>
+    </style>
+
+    <style name="Theme.CrimsonNoir.Amoled" parent="Theme.CrimsonNoir">
+        <item name="android:colorBackground">@color/amoled_bg</item>
+        <item name="colorSurface">@color/amoled_surface</item>
+        <item name="colorSurfaceVariant">@color/amoled_card</item>
+        <item name="android:statusBarColor">@color/amoled_bg</item>
+        <item name="android:navigationBarColor">@color/amoled_bg</item>
+        <item name="android:windowBackground">@color/amoled_bg</item>
+    </style>
+
+    <style name="Theme.CrimsonNoir.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/crimson_primary</item>
+        <item name="colorPrimaryVariant">@color/crimson_deep</item>
+        <item name="colorSecondary">@color/crimson_hot</item>
+        <item name="android:colorBackground">@color/light_bg</item>
+        <item name="colorSurface">@color/light_surface</item>
+        <item name="colorSurfaceVariant">@color/light_card</item>
+        <item name="colorOnPrimary">@color/noir_text_white</item>
+        <item name="colorOnBackground">@color/light_text_primary</item>
+        <item name="colorOnSurface">@color/light_text_primary</item>
+        <item name="colorOutline">@color/light_divider</item>
+        <item name="android:statusBarColor">@color/light_bg</item>
+        <item name="android:navigationBarColor">@color/light_surface</item>
+        <item name="android:windowBackground">@color/light_bg</item>
+        <item name="android:fontFamily">@font/font_jakarta</item>
+        <item name="fontFamily">@font/font_jakarta</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.CrimsonNoir.Splash" parent="Theme.CrimsonNoir">
+        <item name="android:windowBackground">@color/noir_bg</item>
+    </style>
+</resources>

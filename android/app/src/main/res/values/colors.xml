@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Crimson Noir Brand Palette -->
+    <color name="crimson_primary">#E11D48</color>
+    <color name="crimson_deep">#9F1239</color>
+    <color name="crimson_hot">#FF3B5C</color>
+    <color name="crimson_blood">#7F1020</color>
+    <color name="crimson_glow_shadow">#55E11D48</color>
+
+    <!-- Dark Mode (DEFAULT) -->
+    <color name="noir_bg">#0B0709</color>
+    <color name="noir_surface">#150D10</color>
+    <color name="noir_card">#1E1216</color>
+    <color name="noir_divider">#2A1A1F</color>
+    <color name="noir_glass">#CC150D10</color>
+    <color name="noir_text_primary">#F4DADF</color>
+    <color name="noir_text_white">#FFFFFF</color>
+    <color name="noir_text_secondary">#9A7F86</color>
+
+    <!-- AMOLED Black -->
+    <color name="amoled_bg">#000000</color>
+    <color name="amoled_surface">#090507</color>
+    <color name="amoled_card">#120A0D</color>
+
+    <!-- Light Mode -->
+    <color name="light_bg">#FFF5F6</color>
+    <color name="light_surface">#FFFFFF</color>
+    <color name="light_card">#FFE8EC</color>
+    <color name="light_divider">#F3D2D9</color>
+    <color name="light_text_primary">#1A0B0F</color>
+    <color name="light_text_secondary">#7C5A63</color>
+
+    <!-- Semantic & Status -->
+    <color name="status_online">#10B981</color>
+    <color name="status_warning">#F59E0B</color>
+    <color name="status_error">#EF4444</color>
+    <color name="tick_read_crimson">#FF3B5C</color>
+
+    <!-- Group Sender Palette -->
+    <color name="sender_1">#FF3B5C</color>
+    <color name="sender_2">#FB7185</color>
+    <color name="sender_3">#F472B6</color>
+    <color name="sender_4">#F59E0B</color>
+    <color name="sender_5">#34D399</color>
+    <color name="sender_6">#38BDF8</color>
+    <color name="sender_7">#A78BFA</color>
+    <color name="sender_8">#FDA4AF</color>
+</resources>

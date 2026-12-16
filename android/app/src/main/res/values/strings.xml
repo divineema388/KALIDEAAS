@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DEA Labs Land Chat</string>
+    <string name="brand_dea_labs">DEA LABS</string>
+    <string name="brand_land_chat">LAND CHAT</string>
+    <string name="splash_tagline">Chat without limits. No internet needed.</string>
+    <string name="share_to_land_chat">Send via DEA Labs Land Chat</string>
+
+    <string name="host_room_title">HOST A ROOM</string>
+    <string name="host_room_subtitle">Create a local Wi-Fi or Hotspot room on Port 5000</string>
+    <string name="join_room_title">JOIN A ROOM</string>
+    <string name="join_room_subtitle">Auto-scan LAN, scan QR, or enter Host IP</string>
+    <string name="discover_nearby_rooms">Discover nearby rooms</string>
+
+    <string name="hotspot_step_1">1. Open Android Settings → Hotspot &amp; Tethering and enable Wi-Fi Hotspot.</string>
+    <string name="hotspot_step_2">2. Ask friends to connect to your Hotspot Wi-Fi (no mobile data needed).</string>
+    <string name="hotspot_step_3">3. Tap Start Hosting below and share your QR code or 6-digit room code.</string>
+
+    <string name="waiting_connection">Waiting for connection…</string>
+    <string name="connected_status">Connected</string>
+    <string name="reconnecting_status">Reconnecting…</string>
+    <string name="encrypted_aes_badge">AES-256 LAN</string>
+    <string name="notif_channel_messages">LAN Chat Messages</string>
+    <string name="notif_channel_service">LAN Connection Service</string>
+    <string name="developer_credit">Developer: DEA Labs</string>
+</resources>
