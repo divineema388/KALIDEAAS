@@ -12,7 +12,6 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_bubble_sent"
         android:elevation="6dp"
-        android:maxWidth="288dp"
         android:orientation="vertical"
         android:paddingHorizontal="14dp"
         android:paddingVertical="10dp">
@@ -23,6 +22,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:background="#26000000"
+            android:maxWidth="264dp"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
             android:textColor="#FFE4EA"
@@ -43,6 +43,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/font_jakarta"
+            android:maxWidth="264dp"
             android:textColor="@color/noir_text_white"
             android:textSize="15sp" />
 

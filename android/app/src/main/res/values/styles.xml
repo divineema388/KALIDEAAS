@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="TextAppearance.Crimson.Display" parent="TextAppearance.Material3.HeadlineLarge">
         <item name="fontFamily">@font/font_sora_bold</item>
         <item name="android:fontFamily">@font/font_sora_bold</item>
@@ -31,8 +31,8 @@
         <item name="android:fontFamily">@font/font_sora_semibold</item>
         <item name="android:stateListAnimator">@animator/press_scale_animator</item>
         <item name="android:elevation">@dimen/glow_elevation</item>
-        <item name="android:outlineAmbientShadowColor">@color/crimson_glow_shadow</item>
-        <item name="android:outlineSpotShadowColor">@color/crimson_primary</item>
+        <item name="android:outlineAmbientShadowColor" tools:targetApi="p">@color/crimson_glow_shadow</item>
+        <item name="android:outlineSpotShadowColor" tools:targetApi="p">@color/crimson_primary</item>
         <item name="cornerRadius">@dimen/pill_radius</item>
     </style>
 
