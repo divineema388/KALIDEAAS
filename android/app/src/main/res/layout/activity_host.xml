@@ -151,6 +151,20 @@
                 app:strokeColor="@color/crimson_primary" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteHostRoom"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="10dp"
+            android:text="Delete &amp; Close Room"
+            android:textColor="@color/crimson_hot"
+            android:visibility="gone"
+            app:cornerRadius="999dp"
+            app:icon="@drawable/ic_trash_crimson"
+            app:iconTint="@color/crimson_hot"
+            app:strokeColor="@color/crimson_deep" />
+
         <!-- Hotspot Helper Stepper -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Crimson.Card"

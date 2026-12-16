@@ -30,7 +30,7 @@ export interface SimMessage {
   senderId: string;
   senderName: string;
   senderColor: string;
-  type: 'message' | 'system' | 'voice' | 'image' | 'sticker' | 'file';
+  type: 'message' | 'system' | 'voice' | 'image' | 'sticker' | 'gif' | 'file';
   content: string;
   time: string;
   isMine: boolean;
@@ -43,6 +43,10 @@ export interface SimMessage {
   starred?: boolean;
   voiceDurationSec?: number;
   imageCaption?: string;
+  imageDataUrl?: string;
+  fileName?: string;
+  fileSize?: string;
+  gifLabel?: string;
   linkPreview?: { title: string; domain: string };
 }
 
@@ -53,6 +57,7 @@ export interface SimRoom {
   hostIp: string;
   port: number;
   passwordProtected: boolean;
+  isHostedByMe?: boolean;
   isPrivate?: boolean;
   lastMessage: string;
   lastTime: string;

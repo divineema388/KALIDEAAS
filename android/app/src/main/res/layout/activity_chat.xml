@@ -140,21 +140,6 @@
         app:layout_constraintBottom_toTopOf="@+id/replyBanner"
         app:layout_constraintTop_toBottomOf="@+id/bannerPinned" />
 
-    <!-- Floating Scroll to Bottom Button -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabScrollBottom"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
-        android:contentDescription="Scroll to bottom"
-        android:visibility="gone"
-        app:backgroundTint="@color/noir_card"
-        app:fabSize="mini"
-        app:layout_constraintBottom_toTopOf="@+id/replyBanner"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@color/crimson_hot" />
-
     <!-- Swipe-to-Reply Quoted Block -->
     <LinearLayout
         android:id="@+id/replyBanner"
@@ -166,7 +151,7 @@
         android:orientation="horizontal"
         android:padding="10dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@+id/inputPillBar">
+        app:layout_constraintBottom_toTopOf="@+id/emojiStickerTray">
 
         <View
             android:layout_width="3dp"
@@ -193,69 +178,275 @@
             android:textColor="@color/noir_text_secondary" />
     </LinearLayout>
 
-    <!-- Floating Rounded Glass Input Pill -->
+    <!-- Emoji, GIFs & Crimson Stickers Picker Tray -->
     <LinearLayout
-        android:id="@+id/inputPillBar"
+        android:id="@+id/emojiStickerTray"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_bubble_received"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/bottomBarContainer">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tabPickerEmoji"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_nav_pill_indicator"
+                android:fontFamily="@font/font_sora_semibold"
+                android:gravity="center"
+                android:text="Emoji"
+                android:textColor="@color/noir_text_white"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tabPickerGifs"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/font_sora_semibold"
+                android:gravity="center"
+                android:text="GIFs"
+                android:textColor="@color/noir_text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tabPickerStickers"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/font_sora_semibold"
+                android:gravity="center"
+                android:text="Stickers"
+                android:textColor="@color/noir_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <GridLayout
+            android:id="@+id/gridEmojiPicker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:columnCount="6" />
+    </LinearLayout>
+
+    <!-- Bottom Input & WhatsApp-Style Recording Container -->
+    <FrameLayout
+        android:id="@+id/bottomBarContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="12dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_input_pill"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="6dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <ImageButton
-            android:id="@+id/btnEmojiSticker"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Emoji and Stickers"
-            android:src="@drawable/ic_emoji_smile" />
-
-        <EditText
-            android:id="@+id/etMessageInput"
-            android:layout_width="0dp"
+        <!-- Standard Floating Glass Input Pill -->
+        <LinearLayout
+            android:id="@+id/inputPillBar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:fontFamily="@font/font_jakarta"
-            android:hint="Message on LAN…"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLines="4"
+            android:background="@drawable/bg_input_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingHorizontal="8dp"
-            android:paddingVertical="8dp"
-            android:textColor="@color/noir_text_white"
-            android:textColorHint="@color/noir_text_secondary"
-            android:textSize="15sp" />
+            android:paddingVertical="6dp">
 
-        <ImageButton
-            android:id="@+id/btnAttachFile"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Attach file"
-            android:src="@drawable/ic_attach_clip" />
+            <ImageButton
+                android:id="@+id/btnEmojiSticker"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Emoji GIFs and Stickers"
+                android:src="@drawable/ic_emoji_smile"
+                app:tint="@color/noir_text_primary" />
 
-        <ImageButton
-            android:id="@+id/btnCameraPhoto"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Camera"
-            android:src="@drawable/ic_camera_crimson" />
+            <EditText
+                android:id="@+id/etMessageInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/font_jakarta"
+                android:hint="Message on LAN…"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="4"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="8dp"
+                android:textColor="@color/noir_text_white"
+                android:textColorHint="@color/noir_text_secondary"
+                android:textSize="15sp" />
 
-        <ImageButton
-            android:id="@+id/btnSendOrMic"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/bg_crimson_gradient"
-            android:contentDescription="Send or Record Voice"
-            android:elevation="8dp"
-            android:src="@drawable/ic_mic_crimson" />
+            <ImageButton
+                android:id="@+id/btnAttachFile"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Attach file or document"
+                android:src="@drawable/ic_attach_clip"
+                app:tint="@color/noir_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnCameraPhoto"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Send photo"
+                android:src="@drawable/ic_camera_crimson"
+                app:tint="@color/crimson_hot" />
+
+            <ImageButton
+                android:id="@+id/btnSendOrMic"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_crimson_gradient"
+                android:contentDescription="Send or Hold to Record Voice"
+                android:elevation="8dp"
+                android:src="@drawable/ic_mic_crimson" />
+        </LinearLayout>
+
+        <!-- WhatsApp-style Crimson Noir Voice Recording Bar -->
+        <LinearLayout
+            android:id="@+id/recordingBar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_input_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/vRecPulseDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@drawable/bg_crimson_gradient" />
+
+            <TextView
+                android:id="@+id/tvRecTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="@font/font_mono"
+                android:text="0:00"
+                android:textColor="@color/noir_text_white"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvRecSlideHint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/font_jakarta"
+                android:gravity="center"
+                android:text="◀ Slide to cancel · ▲ Lock"
+                android:textColor="@color/noir_text_secondary"
+                android:textSize="12sp" />
+
+            <ImageButton
+                android:id="@+id/btnRecCancel"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cancel recording"
+                android:src="@drawable/ic_trash_crimson"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/btnRecSend"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_crimson_gradient"
+                android:contentDescription="Send Voice Note"
+                android:src="@drawable/ic_send_crimson" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Image Preview Before Send Overlay -->
+    <LinearLayout
+        android:id="@+id/imagePreviewOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F00B0709"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnCancelImagePreview"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cancel"
+                android:src="@drawable/ic_back_arrow" />
+
+            <TextView
+                android:id="@+id/tvImagePreviewMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/font_sora_semibold"
+                android:text="Preview Photo"
+                android:textColor="@color/noir_text_white"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivImagePreview"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginVertical="16dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_qr_card"
+            android:contentDescription="Image Preview"
+            android:padding="4dp"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_input_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp">
+
+            <EditText
+                android:id="@+id/etImageCaption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/font_jakarta"
+                android:hint="Add a caption…"
+                android:textColor="@color/noir_text_white"
+                android:textColorHint="@color/noir_text_secondary"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnSendImagePreview"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_crimson_gradient"
+                android:contentDescription="Send Photo"
+                android:src="@drawable/ic_send_crimson" />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

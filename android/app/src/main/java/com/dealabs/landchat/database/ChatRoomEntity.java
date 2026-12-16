@@ -22,6 +22,7 @@ public class ChatRoomEntity {
     public int unreadCount;
     public boolean isPinned;
     public boolean isArchived;
+    public boolean isHostedByMe;
     public long disappearingDurationMs; // 0=off, 3600000=1h, 86400000=24h
 
     public ChatRoomEntity(@NonNull String roomId, String roomName, String hostIp, int port, boolean isPrivateChat) {

@@ -48,13 +48,32 @@ public class HomeActivity extends AppCompatActivity {
 
         RecyclerView rv = findViewById(R.id.rvRecentChats);
         rv.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new RecentChatAdapter(room -> {
-            Intent i = new Intent(this, ChatActivity.class);
-            i.putExtra("room_id", room.roomId);
-            i.putExtra("room_name", room.roomName);
-            i.putExtra("host_ip", room.hostIp);
-            i.putExtra("port", room.port);
-            startActivity(i);
+        adapter = new RecentChatAdapter(new RecentChatAdapter.OnRoomClick() {
+            @Override
+            public void onClick(ChatRoomEntity room) {
+                Intent i = new Intent(HomeActivity.this, ChatActivity.class);
+                i.putExtra("room_id", room.roomId);
+                i.putExtra("room_name", room.roomName);
+                i.putExtra("host_ip", room.hostIp);
+                i.putExtra("port", room.port);
+                i.putExtra("is_host", room.isHostedByMe);
+                startActivity(i);
+            }
+
+            @Override
+            public void onDeleteHostedRoom(ChatRoomEntity room) {
+                new android.app.AlertDialog.Builder(HomeActivity.this)
+                        .setTitle("Delete Hosted Room?")
+                        .setMessage("Close and permanently delete \"" + room.roomName + "\" and its messages?")
+                        .setPositiveButton("Delete Room", (d, w) -> Executors.newSingleThreadExecutor().execute(() -> {
+                            AppDatabase db = AppDatabase.getInstance(HomeActivity.this);
+                            db.messageDao().clearRoom(room.roomId);
+                            db.roomDao().deleteRoom(room.roomId);
+                            loadRecentRooms();
+                        }))
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            }
         });
         rv.setAdapter(adapter);
 

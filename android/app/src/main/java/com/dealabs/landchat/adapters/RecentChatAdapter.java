@@ -3,6 +3,7 @@ package com.dealabs.landchat.adapters;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -20,6 +21,7 @@ import java.util.Locale;
 public class RecentChatAdapter extends RecyclerView.Adapter<RecentChatAdapter.VH> {
     public interface OnRoomClick {
         void onClick(ChatRoomEntity room);
+        void onDeleteHostedRoom(ChatRoomEntity room);
     }
 
     private final List<ChatRoomEntity> rooms = new ArrayList<>();
@@ -53,6 +55,11 @@ public class RecentChatAdapter extends RecyclerView.Adapter<RecentChatAdapter.VH
         h.tvName.setText((r.isPinned ? "📌 " : "") + r.roomName);
         h.tvLastMsg.setText(r.lastMessage != null ? r.lastMessage : "Tap to open LAN chat");
         h.tvTime.setText(fmt.format(new Date(r.lastMessageTime)));
+
+        h.tvHostedBadge.setVisibility(r.isHostedByMe ? View.VISIBLE : View.GONE);
+        h.btnDeleteHosted.setVisibility(r.isHostedByMe ? View.VISIBLE : View.GONE);
+        h.btnDeleteHosted.setOnClickListener(v -> listener.onDeleteHostedRoom(r));
+
         if (r.unreadCount > 0) {
             h.tvUnread.setVisibility(View.VISIBLE);
             h.tvUnread.setText(String.valueOf(r.unreadCount));
@@ -68,15 +75,18 @@ public class RecentChatAdapter extends RecyclerView.Adapter<RecentChatAdapter.VH
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView tvAvatar, tvName, tvLastMsg, tvTime, tvUnread;
+        TextView tvAvatar, tvName, tvHostedBadge, tvLastMsg, tvTime, tvUnread;
+        ImageButton btnDeleteHosted;
 
         VH(View v) {
             super(v);
             tvAvatar = v.findViewById(R.id.tvRecentAvatar);
             tvName = v.findViewById(R.id.tvRecentName);
+            tvHostedBadge = v.findViewById(R.id.tvHostedBadge);
             tvLastMsg = v.findViewById(R.id.tvRecentLastMsg);
             tvTime = v.findViewById(R.id.tvRecentTime);
             tvUnread = v.findViewById(R.id.tvRecentUnread);
+            btnDeleteHosted = v.findViewById(R.id.btnDeleteHostedRoom);
         }
     }
 }

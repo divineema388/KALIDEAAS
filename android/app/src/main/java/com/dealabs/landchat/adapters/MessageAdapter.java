@@ -1,15 +1,21 @@
 package com.dealabs.landchat.adapters;
 
+import android.media.MediaPlayer;
+import android.media.PlaybackParams;
+import android.os.Build;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.dealabs.landchat.R;
 import com.dealabs.landchat.database.MessageEntity;
 import com.google.gson.Gson;
@@ -39,6 +45,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private final Gson gson = new Gson();
     private String searchHighlight = "";
 
+    private MediaPlayer activePlayer;
+    private String playingMessageId = null;
+    private float playbackSpeed = 1.0f;
+
     public MessageAdapter(OnMessageActionListener listener) {
         this.listener = listener;
     }
@@ -61,6 +71,18 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public void setSearchHighlight(String q) {
         this.searchHighlight = q == null ? "" : q.toLowerCase();
         notifyDataSetChanged();
+    }
+
+    public void releasePlayer() {
+        if (activePlayer != null) {
+            try {
+                activePlayer.stop();
+                activePlayer.release();
+            } catch (Exception ignored) {
+            }
+            activePlayer = null;
+            playingMessageId = null;
+        }
     }
 
     @Override
@@ -92,16 +114,21 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             ((SystemVH) holder).tvPill.setText(msg.content);
         } else if (holder instanceof SentVH) {
             SentVH vh = (SentVH) holder;
-            vh.tvText.setText(msg.isDeleted ? "Message deleted" : msg.content);
+            bindBubbleContent(
+                    msg,
+                    vh.tvText,
+                    vh.ivPhoto,
+                    vh.voiceContainer,
+                    vh.btnVoicePlay,
+                    vh.tvVoiceDur,
+                    vh.btnVoiceSpeed,
+                    vh.fileContainer,
+                    vh.tvFileName,
+                    vh.tvReply,
+                    vh.tvReactions
+            );
             vh.tvTime.setText(timeFormat.format(new Date(msg.timestamp)));
             vh.tvEdited.setVisibility(msg.isEdited ? View.VISIBLE : View.GONE);
-
-            if (msg.replyToPreview != null && !msg.replyToPreview.isEmpty()) {
-                vh.tvReply.setVisibility(View.VISIBLE);
-                vh.tvReply.setText(msg.replyToPreview);
-            } else {
-                vh.tvReply.setVisibility(View.GONE);
-            }
 
             if (msg.status == 3) {
                 vh.ivTick.setImageResource(R.drawable.ic_ticks_double);
@@ -113,31 +140,142 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 vh.ivTick.setImageResource(R.drawable.ic_ticks_single);
             }
 
-            bindReactions(vh.tvReactions, msg);
             vh.container.setOnLongClickListener(v -> {
                 listener.onLongPressMessage(msg, v);
                 return true;
             });
-            vh.tvReactions.setOnClickListener(v -> listener.onClickReactionChip(msg));
         } else if (holder instanceof ReceivedVH) {
             ReceivedVH vh = (ReceivedVH) holder;
             vh.tvSender.setText(msg.senderName);
-            vh.tvText.setText(msg.isDeleted ? "Message deleted" : msg.content);
+            bindBubbleContent(
+                    msg,
+                    vh.tvText,
+                    vh.ivPhoto,
+                    vh.voiceContainer,
+                    vh.btnVoicePlay,
+                    vh.tvVoiceDur,
+                    vh.btnVoiceSpeed,
+                    vh.fileContainer,
+                    vh.tvFileName,
+                    vh.tvReply,
+                    vh.tvReactions
+            );
             vh.tvTime.setText(timeFormat.format(new Date(msg.timestamp)));
-
-            if (msg.replyToPreview != null && !msg.replyToPreview.isEmpty()) {
-                vh.tvReply.setVisibility(View.VISIBLE);
-                vh.tvReply.setText(msg.replyToPreview);
-            } else {
-                vh.tvReply.setVisibility(View.GONE);
-            }
-
-            bindReactions(vh.tvReactions, msg);
             vh.container.setOnLongClickListener(v -> {
                 listener.onLongPressMessage(msg, v);
                 return true;
             });
-            vh.tvReactions.setOnClickListener(v -> listener.onClickReactionChip(msg));
+        }
+    }
+
+    private void bindBubbleContent(
+            MessageEntity msg,
+            TextView tvText,
+            ImageView ivPhoto,
+            View voiceContainer,
+            ImageButton btnVoicePlay,
+            TextView tvVoiceDur,
+            TextView btnVoiceSpeed,
+            View fileContainer,
+            TextView tvFileName,
+            TextView tvReply,
+            TextView tvReactions
+    ) {
+        if (msg.replyToPreview != null && !msg.replyToPreview.isEmpty()) {
+            tvReply.setVisibility(View.VISIBLE);
+            tvReply.setText(msg.replyToPreview);
+        } else {
+            tvReply.setVisibility(View.GONE);
+        }
+
+        // Reset visibility
+        ivPhoto.setVisibility(View.GONE);
+        voiceContainer.setVisibility(View.GONE);
+        fileContainer.setVisibility(View.GONE);
+        tvText.setVisibility(View.VISIBLE);
+        tvText.setTextSize(15f);
+
+        if (msg.isDeleted) {
+            tvText.setText("Message deleted");
+        } else if ("voice".equals(msg.type)) {
+            voiceContainer.setVisibility(View.VISIBLE);
+            tvText.setVisibility(View.GONE);
+            long secs = Math.max(1, msg.voiceDurationMs / 1000);
+            tvVoiceDur.setText(String.format(Locale.getDefault(), "0:%02d", secs));
+            boolean isPlaying = msg.messageId.equals(playingMessageId);
+            btnVoicePlay.setImageResource(isPlaying ? R.drawable.ic_pause_crimson : R.drawable.ic_play_crimson);
+            btnVoiceSpeed.setText(playbackSpeed == 1.0f ? "1x" : (playbackSpeed == 1.5f ? "1.5x" : "2x"));
+
+            btnVoicePlay.setOnClickListener(v -> toggleVoicePlayback(msg, v));
+            btnVoiceSpeed.setOnClickListener(v -> {
+                playbackSpeed = playbackSpeed == 1.0f ? 1.5f : (playbackSpeed == 1.5f ? 2.0f : 1.0f);
+                if (activePlayer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    try {
+                        PlaybackParams params = activePlayer.getPlaybackParams();
+                        params.setSpeed(playbackSpeed);
+                        activePlayer.setPlaybackParams(params);
+                    } catch (Exception ignored) {
+                    }
+                }
+                notifyDataSetChanged();
+            });
+        } else if ("image".equals(msg.type)) {
+            ivPhoto.setVisibility(View.VISIBLE);
+            if (msg.mediaPath != null && !msg.mediaPath.isEmpty()) {
+                Glide.with(ivPhoto.getContext()).load(msg.mediaPath).into(ivPhoto);
+            }
+            ivPhoto.setOnClickListener(v -> listener.onClickImage(msg));
+            if (msg.content != null && !msg.content.isEmpty()) {
+                tvText.setText(msg.content);
+            } else {
+                tvText.setVisibility(View.GONE);
+            }
+        } else if ("file".equals(msg.type)) {
+            fileContainer.setVisibility(View.VISIBLE);
+            tvFileName.setText(msg.fileName != null ? msg.fileName : msg.content);
+            tvText.setVisibility(View.GONE);
+            fileContainer.setOnClickListener(v -> Toast.makeText(v.getContext(), "Saved: " + (msg.mediaPath != null ? msg.mediaPath : msg.fileName), Toast.LENGTH_SHORT).show());
+        } else if ("sticker".equals(msg.type) || "gif".equals(msg.type)) {
+            tvText.setTextSize(34f);
+            tvText.setText(msg.content);
+        } else {
+            tvText.setText(msg.content);
+        }
+
+        bindReactions(tvReactions, msg);
+        tvReactions.setOnClickListener(v -> listener.onClickReactionChip(msg));
+    }
+
+    private void toggleVoicePlayback(MessageEntity msg, View v) {
+        if (msg.messageId.equals(playingMessageId)) {
+            releasePlayer();
+            notifyDataSetChanged();
+            return;
+        }
+        releasePlayer();
+        if (msg.mediaPath == null || msg.mediaPath.isEmpty()) {
+            Toast.makeText(v.getContext(), "Audio file unavailable", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            activePlayer = new MediaPlayer();
+            activePlayer.setDataSource(msg.mediaPath);
+            activePlayer.prepare();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && playbackSpeed != 1.0f) {
+                PlaybackParams params = activePlayer.getPlaybackParams();
+                params.setSpeed(playbackSpeed);
+                activePlayer.setPlaybackParams(params);
+            }
+            playingMessageId = msg.messageId;
+            activePlayer.setOnCompletionListener(mp -> {
+                releasePlayer();
+                notifyDataSetChanged();
+            });
+            activePlayer.start();
+            notifyDataSetChanged();
+        } catch (Exception e) {
+            Toast.makeText(v.getContext(), "Unable to play voice note", Toast.LENGTH_SHORT).show();
+            releasePlayer();
         }
     }
 
@@ -176,9 +314,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     static class SentVH extends RecyclerView.ViewHolder {
-        View container;
-        TextView tvText, tvTime, tvEdited, tvReply, tvReactions;
-        ImageView ivTick;
+        View container, voiceContainer, fileContainer;
+        TextView tvText, tvTime, tvEdited, tvReply, tvReactions, tvVoiceDur, btnVoiceSpeed, tvFileName;
+        ImageView ivTick, ivPhoto;
+        ImageButton btnVoicePlay;
 
         SentVH(View v) {
             super(v);
@@ -189,12 +328,21 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             tvReply = v.findViewById(R.id.tvSentReplyQuote);
             tvReactions = v.findViewById(R.id.tvSentReactions);
             ivTick = v.findViewById(R.id.ivSentTick);
+            ivPhoto = v.findViewById(R.id.ivSentPhoto);
+            voiceContainer = v.findViewById(R.id.sentVoicePlayer);
+            btnVoicePlay = v.findViewById(R.id.btnSentVoicePlay);
+            tvVoiceDur = v.findViewById(R.id.tvSentVoiceDur);
+            btnVoiceSpeed = v.findViewById(R.id.btnSentVoiceSpeed);
+            fileContainer = v.findViewById(R.id.sentFileContainer);
+            tvFileName = v.findViewById(R.id.tvSentFileName);
         }
     }
 
     static class ReceivedVH extends RecyclerView.ViewHolder {
-        View container;
-        TextView tvSender, tvText, tvTime, tvReply, tvReactions;
+        View container, voiceContainer, fileContainer;
+        TextView tvSender, tvText, tvTime, tvReply, tvReactions, tvVoiceDur, btnVoiceSpeed, tvFileName;
+        ImageView ivPhoto;
+        ImageButton btnVoicePlay;
 
         ReceivedVH(View v) {
             super(v);
@@ -204,6 +352,13 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             tvTime = v.findViewById(R.id.tvReceivedTime);
             tvReply = v.findViewById(R.id.tvReceivedReplyQuote);
             tvReactions = v.findViewById(R.id.tvReceivedReactions);
+            ivPhoto = v.findViewById(R.id.ivReceivedPhoto);
+            voiceContainer = v.findViewById(R.id.receivedVoicePlayer);
+            btnVoicePlay = v.findViewById(R.id.btnReceivedVoicePlay);
+            tvVoiceDur = v.findViewById(R.id.tvReceivedVoiceDur);
+            btnVoiceSpeed = v.findViewById(R.id.btnReceivedVoiceSpeed);
+            fileContainer = v.findViewById(R.id.receivedFileContainer);
+            tvFileName = v.findViewById(R.id.tvReceivedFileName);
         }
     }
 

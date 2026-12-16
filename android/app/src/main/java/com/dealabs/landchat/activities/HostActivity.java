@@ -117,6 +117,7 @@ public class HostActivity extends AppCompatActivity {
                         ChatRoomEntity entity = new ChatRoomEntity("room-" + roomCode, finalName, hostIp, NetworkUtils.DEFAULT_PORT, false);
                         entity.roomCode = roomCode;
                         entity.isPasswordProtected = !pass.isEmpty();
+                        entity.isHostedByMe = true;
                         AppDatabase.getInstance(this).roomDao().upsert(entity);
                     });
 
@@ -125,6 +126,20 @@ public class HostActivity extends AppCompatActivity {
                     tvLive.setVisibility(View.VISIBLE);
                     liveDot.startAnimation(AnimationUtils.loadAnimation(this, R.anim.pulse_live_dot));
                     btnStart.setText("Open Room Chat");
+                    Button btnDeleteRoom = findViewById(R.id.btnDeleteHostRoom);
+                    btnDeleteRoom.setVisibility(View.VISIBLE);
+                    btnDeleteRoom.setOnClickListener(del -> {
+                        if (hostServer != null) hostServer.stop();
+                        if (discoveryManager != null) discoveryManager.stopAll();
+                        LanForegroundService.setActiveHost(null);
+                        Executors.newSingleThreadExecutor().execute(() -> {
+                            AppDatabase db = AppDatabase.getInstance(this);
+                            db.messageDao().clearRoom("room-" + roomCode);
+                            db.roomDao().deleteRoom("room-" + roomCode);
+                        });
+                        Toast.makeText(this, "Hosted room deleted", Toast.LENGTH_SHORT).show();
+                        finish();
+                    });
                     SoundManager.getInstance(this).play(SoundManager.SoundType.USER_JOINED);
                 } catch (Exception e) {
                     Toast.makeText(this, "Error starting host: " + e.getMessage(), Toast.LENGTH_SHORT).show();

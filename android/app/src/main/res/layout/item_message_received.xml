@@ -41,11 +41,98 @@
         <ImageView
             android:id="@+id/ivReceivedPhoto"
             android:layout_width="220dp"
-            android:layout_height="150dp"
+            android:layout_height="156dp"
             android:layout_marginBottom="6dp"
             android:contentDescription="Photo"
             android:scaleType="centerCrop"
             android:visibility="gone" />
+
+        <!-- Voice Note Player -->
+        <LinearLayout
+            android:id="@+id/receivedVoicePlayer"
+            android:layout_width="232dp"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingVertical="4dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btnReceivedVoicePlay"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_crimson_gradient"
+                android:contentDescription="Play or Pause Voice"
+                android:padding="7dp"
+                android:src="@drawable/ic_play_crimson" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvReceivedVoiceWave"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/font_mono"
+                    android:text="▁▃▆█▄▇▂▅▇▃▁▄"
+                    android:textColor="@color/crimson_hot"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvReceivedVoiceDur"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/font_mono"
+                    android:text="0:04"
+                    android:textColor="@color/noir_text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnReceivedVoiceSpeed"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_system_pill"
+                android:fontFamily="@font/font_mono"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:text="1x"
+                android:textColor="@color/noir_text_white"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- File Attachment Row -->
+        <LinearLayout
+            android:id="@+id/receivedFileContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:background="#1AE11D48"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="8dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="File"
+                android:src="@drawable/ic_file_doc" />
+
+            <TextView
+                android:id="@+id/tvReceivedFileName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/font_mono"
+                android:maxWidth="200dp"
+                android:textColor="@color/noir_text_primary"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvReceivedText"

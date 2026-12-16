@@ -68,6 +68,7 @@ const INITIAL_ROOMS: SimRoom[] = [
     hostIp: '192.168.43.1',
     port: 5000,
     passwordProtected: true,
+    isHostedByMe: true,
     lastMessage: 'All nodes synced over Wi-Fi Hotspot without internet',
     lastTime: '14:22',
     unread: 0,

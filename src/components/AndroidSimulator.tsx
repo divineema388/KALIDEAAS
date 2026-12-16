@@ -9,6 +9,7 @@ import {
   Copy,
   Edit3,
   FileText,
+  Image as ImageIcon,
   Lock,
   Mic,
   MoreVertical,
@@ -25,9 +26,9 @@ import {
   Share2,
   ShieldCheck,
   Smile,
-  Square,
   Star,
   Trash2,
+  Unlock,
   Users,
   Volume2,
   Wifi,
@@ -74,6 +75,19 @@ const CRIMSON_STICKERS = [
   { id: 'stk-crown', label: 'Host Crown', glyph: '👑' },
   { id: 'stk-heart', label: 'Noir Heart', glyph: '❤️‍🔥' },
 ];
+const CRIMSON_GIFS = [
+  { id: 'gif-pulse', label: 'Crimson Pulse', emoji: '❤️‍🔥', sub: 'NOIR ENERGY', gradient: 'from-[#FF3B5C] via-[#9F1239] to-[#1E1216]' },
+  { id: 'gif-warp', label: 'LAN Warp', emoji: '⚡', sub: 'PORT 5000', gradient: 'from-[#E11D48] via-[#7F1020] to-[#0B0709]' },
+  { id: 'gif-radar', label: 'Radar Lock', emoji: '📡', sub: 'SCANNING...', gradient: 'from-[#38BDF8]/40 via-[#9F1239] to-[#150D10]' },
+  { id: 'gif-shield', label: 'AES-256', emoji: '🛡️', sub: 'ENCRYPTED', gradient: 'from-[#10B981]/35 via-[#7F1020] to-[#150D10]' },
+  { id: 'gif-fire', label: 'On Fire', emoji: '🔥', sub: 'ZERO LAG', gradient: 'from-[#F59E0B]/40 via-[#E11D48] to-[#1E1216]' },
+  { id: 'gif-gg', label: 'GG Host', emoji: '👑', sub: 'LIVE ROOM', gradient: 'from-[#FF3B5C] via-[#4C0519] to-[#0B0709]' },
+];
+const SAMPLE_CAMERA_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF3B5C"/><stop offset="50%" stop-color="#9F1239"/><stop offset="100%" stop-color="#0B0709"/></linearGradient></defs><rect width="400" height="280" fill="url(#g)"/><circle cx="200" cy="120" r="54" fill="none" stroke="#FFE4EA" stroke-opacity="0.45" stroke-width="3"/><circle cx="200" cy="120" r="24" fill="#FFE4EA" fill-opacity="0.25"/><text x="200" y="218" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="18" font-weight="bold">DEA LABS · LAN CAPTURE</text><text x="200" y="242" text-anchor="middle" fill="#F4DADF" font-family="monospace" font-size="12">192.168.43.1 · PORT 5000</text></svg>`
+  );
 const WALLPAPER_NAMES = [
   'Crimson Doodle (6%)',
   'AMOLED Pitch Black',
@@ -112,15 +126,26 @@ export function AndroidSimulator({
   const [actionMsg, setActionMsg] = useState<SimMessage | null>(null);
   const [reactionDetailMsg, setReactionDetailMsg] = useState<SimMessage | null>(null);
   const [showEmojiTray, setShowEmojiTray] = useState(false);
+  const [trayTab, setTrayTab] = useState<'emoji' | 'gifs' | 'stickers'>('emoji');
+  const [showAttachMenu, setShowAttachMenu] = useState<'photo' | 'file' | null>(null);
+  const [pendingImagePreview, setPendingImagePreview] = useState<{
+    url: string;
+    name: string;
+    sizeLabel: string;
+  } | null>(null);
+  const [imageCaptionInput, setImageCaptionInput] = useState('');
+  const [confirmDeleteRoom, setConfirmDeleteRoom] = useState<SimRoom | null>(null);
   const [showMembersSheet, setShowMembersSheet] = useState(false);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showSearchBar, setShowSearchBar] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [recordingVoice, setRecordingVoice] = useState(false);
+  const [recordingLocked, setRecordingLocked] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [voiceElapsedSec, setVoiceElapsedSec] = useState(0);
   const [voiceSpeed, setVoiceSpeed] = useState<1 | 1.5 | 2>(1);
-  const [lightboxImage, setLightboxImage] = useState<{ caption: string } | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ caption: string; url?: string } | null>(null);
   const [showQrScanner, setShowQrScanner] = useState(false);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
 
@@ -138,6 +163,9 @@ export function AndroidSimulator({
   const [toastText, setToastText] = useState<string | null>(null);
 
   const msgListRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const micDragStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const showToast = (text: string) => {
     setToastText(text);
@@ -162,13 +190,34 @@ export function AndroidSimulator({
   }, [recordingVoice]);
 
   const activeRoom = useMemo(
-    () => rooms.find((r) => r.id === activeRoomId) || rooms[0],
+    () => rooms.find((r) => r.id === activeRoomId) || rooms[0] || null,
     [rooms, activeRoomId]
   );
 
+  // Voice playback timer for active voice note
+  useEffect(() => {
+    if (!playingVoiceId) {
+      setVoiceElapsedSec(0);
+      return;
+    }
+    const target = messages.find((m) => m.id === playingVoiceId);
+    const total = Math.max(1, target?.voiceDurationSec || 4);
+    const intervalMs = Math.max(250, Math.round(1000 / voiceSpeed));
+    const timer = setInterval(() => {
+      setVoiceElapsedSec((prev) => {
+        if (prev + 1 >= total) {
+          setPlayingVoiceId(null);
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [playingVoiceId, voiceSpeed, messages]);
+
   const roomMessages = useMemo(
-    () => messages.filter((m) => m.roomId === activeRoom.id),
-    [messages, activeRoom.id]
+    () => (activeRoom ? messages.filter((m) => m.roomId === activeRoom.id) : []),
+    [messages, activeRoom]
   );
 
   const pinnedMsg = useMemo(
@@ -212,6 +261,7 @@ export function AndroidSimulator({
   };
 
   const handleSendMessage = () => {
+    if (!activeRoom) return;
     const trimmed = inputText.trim();
     if (!trimmed) return;
 
@@ -260,35 +310,56 @@ export function AndroidSimulator({
     onPlaySound('sent');
   };
 
-  const handleVoiceToggle = () => {
-    if (!recordingVoice) {
-      setRecordingSeconds(0);
-      setRecordingVoice(true);
-      onPlaySound('rec_start');
-    } else {
-      const dur = Math.max(1, recordingSeconds);
-      setRecordingVoice(false);
-      onPlaySound('rec_stop');
-      const vMsg: SimMessage = {
-        id: 'voice-' + Date.now(),
-        roomId: activeRoom.id,
-        senderId: 'me',
-        senderName: userProfile.name,
-        senderColor: '#FF3B5C',
-        type: 'voice',
-        content: `Voice note (${dur}s)`,
-        voiceDurationSec: dur,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isMine: true,
-        status: 3,
-        reactions: {},
-      };
-      setMessages((prev) => [...prev, vMsg]);
-      onEmitPacket('voice', `voice_${dur}s.m4a`, { messageId: vMsg.id });
-    }
+  const startVoiceRecording = () => {
+    setRecordingSeconds(0);
+    setRecordingLocked(false);
+    setRecordingVoice(true);
+    setShowAttachMenu(null);
+    setShowEmojiTray(false);
+    onPlaySound('rec_start');
+  };
+
+  const cancelVoiceRecording = () => {
+    setRecordingVoice(false);
+    setRecordingLocked(false);
+    setRecordingSeconds(0);
+    onPlaySound('rec_stop');
+    showToast('Voice recording discarded');
+  };
+
+  const sendVoiceRecording = () => {
+    if (!activeRoom || !recordingVoice) return;
+    const dur = Math.max(1, recordingSeconds);
+    setRecordingVoice(false);
+    setRecordingLocked(false);
+    setRecordingSeconds(0);
+    onPlaySound('rec_stop');
+    const vMsg: SimMessage = {
+      id: 'voice-' + Date.now(),
+      roomId: activeRoom.id,
+      senderId: 'me',
+      senderName: userProfile.name,
+      senderColor: '#FF3B5C',
+      type: 'voice',
+      content: `Voice note (${dur}s)`,
+      voiceDurationSec: dur,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMine: true,
+      status: 3,
+      reactions: {},
+    };
+    setMessages((prev) => [...prev, vMsg]);
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id ? { ...r, lastMessage: `🎤 Voice message (0:${String(dur).padStart(2, '0')})`, lastTime: vMsg.time } : r
+      )
+    );
+    onEmitPacket('voice', `voice_${dur}s.m4a`, { messageId: vMsg.id });
+    onPlaySound('sent');
   };
 
   const handleSendSticker = (glyph: string, label: string) => {
+    if (!activeRoom) return;
     const sMsg: SimMessage = {
       id: 'stk-' + Date.now(),
       roomId: activeRoom.id,
@@ -308,7 +379,36 @@ export function AndroidSimulator({
     onPlaySound('sent');
   };
 
-  const handleSendImageAttachment = () => {
+  const handleSendGif = (gif: (typeof CRIMSON_GIFS)[number]) => {
+    if (!activeRoom) return;
+    const gMsg: SimMessage = {
+      id: 'gif-' + Date.now(),
+      roomId: activeRoom.id,
+      senderId: 'me',
+      senderName: userProfile.name,
+      senderColor: '#FF3B5C',
+      type: 'gif',
+      content: gif.emoji,
+      gifLabel: gif.label,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMine: true,
+      status: 3,
+      reactions: {},
+    };
+    setMessages((prev) => [...prev, gMsg]);
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id ? { ...r, lastMessage: `[GIF] ${gif.label}`, lastTime: gMsg.time } : r
+      )
+    );
+    onEmitPacket('message', `[GIF:${gif.id}] ${gif.label}`, { messageId: gMsg.id });
+    setShowEmojiTray(false);
+    onPlaySound('sent');
+  };
+
+  const handleConfirmSendImage = () => {
+    if (!activeRoom || !pendingImagePreview) return;
+    const caption = imageCaptionInput.trim();
     const imgMsg: SimMessage = {
       id: 'img-' + Date.now(),
       roomId: activeRoom.id,
@@ -316,16 +416,68 @@ export function AndroidSimulator({
       senderName: userProfile.name,
       senderColor: '#FF3B5C',
       type: 'image',
-      content: 'LAN_Photo_Compressed.webp',
-      imageCaption: 'Sent over Port 5000 (Compressed · 184 KB)',
+      content: pendingImagePreview.name,
+      imageDataUrl: pendingImagePreview.url,
+      imageCaption: caption || `${pendingImagePreview.name} · ${pendingImagePreview.sizeLabel}`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMine: true,
       status: 3,
       reactions: {},
     };
     setMessages((prev) => [...prev, imgMsg]);
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id ? { ...r, lastMessage: caption ? `📷 ${caption}` : '📷 Photo', lastTime: imgMsg.time } : r
+      )
+    );
     onEmitPacket('image', imgMsg.content, { messageId: imgMsg.id });
+    setPendingImagePreview(null);
+    setImageCaptionInput('');
     onPlaySound('sent');
+  };
+
+  const handleSendFileAttachment = (fileName: string, fileSize: string) => {
+    if (!activeRoom) return;
+    const fMsg: SimMessage = {
+      id: 'file-' + Date.now(),
+      roomId: activeRoom.id,
+      senderId: 'me',
+      senderName: userProfile.name,
+      senderColor: '#FF3B5C',
+      type: 'file',
+      content: `${fileName} (${fileSize})`,
+      fileName,
+      fileSize,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMine: true,
+      status: 3,
+      reactions: {},
+    };
+    setMessages((prev) => [...prev, fMsg]);
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id ? { ...r, lastMessage: `📄 ${fileName}`, lastTime: fMsg.time } : r
+      )
+    );
+    onEmitPacket('file', `${fileName} (${fileSize})`, { messageId: fMsg.id });
+    setShowAttachMenu(null);
+    onPlaySound('sent');
+  };
+
+  const handleDeleteRoom = (room: SimRoom) => {
+    const remaining = rooms.filter((r) => r.id !== room.id);
+    setRooms(remaining);
+    setMessages((prev) => prev.filter((m) => m.roomId !== room.id));
+    if (room.isHostedByMe) {
+      setIsHosting(false);
+      onEmitPacket('leave', `Host closed room ${room.name}`);
+    }
+    if (activeRoomId === room.id && remaining.length > 0) {
+      setActiveRoomId(remaining[0].id);
+    }
+    setConfirmDeleteRoom(null);
+    onPlaySound('leave');
+    showToast(`Deleted "${room.name}"`);
   };
 
   const toggleReaction = (msg: SimMessage, emoji: string) => {
@@ -655,6 +807,11 @@ export function AndroidSimulator({
                               <span className="font-sora font-semibold text-xs truncate">
                                 {room.name}
                               </span>
+                              {room.isHostedByMe && (
+                                <span className="px-1.5 py-0.2 rounded bg-[#E11D48]/20 border border-[#FF3B5C]/40 font-mono-jb text-[9px] text-[#FF3B5C] shrink-0">
+                                  HOST
+                                </span>
+                              )}
                             </div>
                             <p className={`text-[11px] truncate mt-0.5 ${mutedText}`}>
                               {room.lastMessage}
@@ -681,31 +838,73 @@ export function AndroidSimulator({
                                 )
                               }
                               title="Pin chat"
-                              className="opacity-60 hover:opacity-100 p-1 text-[#9A7F86] hover:text-[#FF3B5C]"
+                              className="opacity-70 hover:opacity-100 p-1 text-[#9A7F86] hover:text-[#FF3B5C]"
                             >
                               <Pin className="w-3 h-3" />
                             </button>
-                            <button
-                              onClick={() => {
-                                setRooms((prev) =>
-                                  prev.map((r) =>
-                                    r.id === room.id ? { ...r, archived: true } : r
-                                  )
-                                );
-                                showToast('Chat archived');
-                              }}
-                              title="Archive chat"
-                              className="opacity-60 hover:opacity-100 p-1 text-[#9A7F86] hover:text-[#FF3B5C]"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
+                            {room.isHostedByMe ? (
+                              <button
+                                onClick={() => setConfirmDeleteRoom(room)}
+                                title="Delete hosted room"
+                                className="p-1 rounded-lg bg-[#E11D48]/15 text-[#FF3B5C] hover:bg-[#E11D48]/30"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  setRooms((prev) =>
+                                    prev.map((r) =>
+                                      r.id === room.id ? { ...r, archived: true } : r
+                                    )
+                                  );
+                                  showToast('Chat archived');
+                                }}
+                                title="Archive chat"
+                                className="opacity-70 hover:opacity-100 p-1 text-[#9A7F86] hover:text-[#FF3B5C]"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
                     ))}
+                  {rooms.filter((r) => !r.archived).length === 0 && (
+                    <div className={`rounded-2xl border p-5 text-center text-xs ${cardBg} ${mutedText}`}>
+                      No active rooms. Tap HOST A ROOM or JOIN A ROOM above.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
+
+            {confirmDeleteRoom && (
+              <div className="absolute inset-0 z-50 bg-black/75 flex items-center justify-center p-5">
+                <div className={`w-full rounded-3xl border p-5 space-y-3 ${surfaceBg}`}>
+                  <div className="font-sora font-bold text-sm text-white">
+                    Delete Hosted Room?
+                  </div>
+                  <p className={`text-xs leading-relaxed ${mutedText}`}>
+                    Closing <span className="text-white font-semibold">{confirmDeleteRoom.name}</span> disconnects peers and removes local room history.
+                  </p>
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      onClick={() => setConfirmDeleteRoom(null)}
+                      className={`flex-1 py-2.5 rounded-full border text-xs font-semibold ${cardBg}`}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => handleDeleteRoom(confirmDeleteRoom)}
+                      className="flex-1 py-2.5 rounded-full crimson-gradient text-xs font-semibold text-white"
+                    >
+                      Delete Room
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Floating Radar FAB */}
             <button
@@ -820,6 +1019,26 @@ export function AndroidSimulator({
                 onClick={() => {
                   if (!isHosting) {
                     setIsHosting(true);
+                    const existingHost = rooms.find((r) => r.isHostedByMe);
+                    if (!existingHost) {
+                      const created: SimRoom = {
+                        id: 'room-' + Date.now(),
+                        name: hostRoomName.trim() || 'Crimson War Room',
+                        code: roomCode,
+                        hostIp: '192.168.43.1',
+                        port: 5000,
+                        passwordProtected: Boolean(hostPassword.trim()),
+                        isHostedByMe: true,
+                        lastMessage: 'ServerSocket(5000) listening on LAN',
+                        lastTime: 'Now',
+                        unread: 0,
+                        pinned: true,
+                        archived: false,
+                        avatar: '🔥',
+                      };
+                      setRooms((prev) => [created, ...prev]);
+                      setActiveRoomId(created.id);
+                    }
                     onPlaySound('join');
                     onEmitPacket('status', `ServerSocket(5000) listening for ${hostRoomName}`);
                     showToast('Hosting started on Port 5000');
@@ -841,6 +1060,21 @@ export function AndroidSimulator({
                 <Share2 className="w-3.5 h-3.5" /> Share Room
               </button>
             </div>
+
+            {rooms.some((r) => r.isHostedByMe) && (
+              <button
+                onClick={() => {
+                  const hosted = rooms.find((r) => r.isHostedByMe);
+                  if (hosted) {
+                    handleDeleteRoom(hosted);
+                    setScreen('home');
+                  }
+                }}
+                className="w-full py-2.5 rounded-full border border-[#FF3B5C]/50 bg-[#E11D48]/10 text-[#FF3B5C] font-sora font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-[#E11D48]/20 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete &amp; Close Hosted Room
+              </button>
+            )}
 
             {/* Hotspot Helper Stepper */}
             <div className={`rounded-2xl border p-3.5 space-y-1.5 ${cardBg}`}>
@@ -1019,7 +1253,7 @@ export function AndroidSimulator({
         )}
 
         {/* SCREEN 7: CHAT SCREEN (THE SHOWPIECE) */}
-        {screen === 'chat' && (
+        {screen === 'chat' && activeRoom && (
           <div className={`relative flex-1 flex flex-col overflow-hidden ${wallpaperClass}`}>
             {/* Glass Top Bar */}
             <div className={`px-2.5 py-2.5 border-b backdrop-blur-md flex items-center gap-2 z-20 ${isLight ? 'bg-white/85 border-[#F3D2D9]' : 'bg-[#150D10]/85 border-[#2A1A1F]'}`}>
@@ -1167,6 +1401,23 @@ export function AndroidSimulator({
                       >
                         {msg.content}
                       </div>
+                    ) : msg.type === 'gif' ? (
+                      <div
+                        onClick={() => setActionMsg(actionMsg?.id === msg.id ? null : msg)}
+                        className={`w-44 rounded-2xl overflow-hidden border border-[#FF3B5C]/40 bg-gradient-to-br from-[#FF3B5C]/35 via-[#150D10] to-[#9F1239]/50 p-3 cursor-pointer shadow-lg`}
+                      >
+                        <div className="flex items-center justify-between text-[9px] font-mono-jb text-[#FF3B5C] mb-1">
+                          <span>GIF</span>
+                          <span>LOOPING</span>
+                        </div>
+                        <div className="h-20 flex flex-col items-center justify-center">
+                          <span className="text-4xl animate-bounce">{msg.content}</span>
+                          <span className="mt-1 font-sora font-bold text-[11px] text-white">
+                            {msg.gifLabel || 'Crimson GIF'}
+                          </span>
+                        </div>
+                        <div className="text-right text-[9px] font-mono-jb text-white/75">{msg.time}</div>
+                      </div>
                     ) : (
                       <div
                         onClick={() => setActionMsg(actionMsg?.id === msg.id ? null : msg)}
@@ -1197,52 +1448,106 @@ export function AndroidSimulator({
                           <div
                             onClick={(e) => {
                               e.stopPropagation();
-                              setLightboxImage({ caption: msg.imageCaption || 'LAN Shared Image' });
+                              setLightboxImage({
+                                caption: msg.imageCaption || 'LAN Shared Image',
+                                url: msg.imageDataUrl,
+                              });
                             }}
                             className="space-y-1.5"
                           >
-                            <div className="w-48 h-28 rounded-xl bg-gradient-to-br from-[#FF3B5C]/40 via-[#150D10] to-[#9F1239]/50 border border-white/10 flex flex-col items-center justify-center text-xs">
-                              <Camera className="w-6 h-6 text-white/80 mb-1" />
-                              <span className="font-mono-jb text-[10px]">Tap for Pinch-Zoom</span>
+                            {msg.imageDataUrl ? (
+                              <img
+                                src={msg.imageDataUrl}
+                                alt={msg.imageCaption || 'Shared image'}
+                                className="w-52 h-32 object-cover rounded-xl border border-white/15"
+                              />
+                            ) : (
+                              <div className="w-48 h-28 rounded-xl bg-gradient-to-br from-[#FF3B5C]/40 via-[#150D10] to-[#9F1239]/50 border border-white/10 flex flex-col items-center justify-center text-xs">
+                                <Camera className="w-6 h-6 text-white/80 mb-1" />
+                                <span className="font-mono-jb text-[10px]">Tap for Pinch-Zoom</span>
+                              </div>
+                            )}
+                            {msg.imageCaption && <div className="text-xs">{msg.imageCaption}</div>}
+                          </div>
+                        ) : msg.type === 'file' ? (
+                          <div className="flex items-center gap-2.5 py-0.5 min-w-[180px]">
+                            <div className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4 text-white" />
                             </div>
-                            <div className="text-xs">{msg.imageCaption}</div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold truncate">
+                                {msg.fileName || msg.content}
+                              </div>
+                              <div className="text-[10px] font-mono-jb opacity-75">
+                                {msg.fileSize || 'LAN File'} · Tap to save
+                              </div>
+                            </div>
                           </div>
                         ) : msg.type === 'voice' ? (
-                          <div className="flex items-center gap-2.5 py-0.5 min-w-[180px]">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPlayingVoiceId(playingVoiceId === msg.id ? null : msg.id);
-                              }}
-                              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0"
-                            >
-                              {playingVoiceId === msg.id ? (
-                                <Pause className="w-3.5 h-3.5" />
-                              ) : (
-                                <Play className="w-3.5 h-3.5 ml-0.5" />
-                              )}
-                            </button>
-                            <div className="flex items-end gap-[2px] h-5 flex-1">
-                              {[40, 75, 55, 95, 65, 85, 45, 70, 90, 50, 75, 60].map((h, idx) => (
-                                <div
-                                  key={idx}
-                                  style={{ height: `${h}%` }}
-                                  className={`w-1 rounded-full ${
-                                    playingVoiceId === msg.id ? 'bg-white animate-pulse' : 'bg-white/60'
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setVoiceSpeed((s) => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1));
-                              }}
-                              className="px-1.5 py-0.5 rounded bg-black/25 font-mono-jb text-[9px]"
-                            >
-                              {voiceSpeed}x
-                            </button>
-                          </div>
+                          (() => {
+                            const totalSec = Math.max(1, msg.voiceDurationSec || 4);
+                            const isPlaying = playingVoiceId === msg.id;
+                            const progressRatio = isPlaying ? Math.min(1, voiceElapsedSec / totalSec) : 0;
+                            const shownSec = isPlaying ? voiceElapsedSec : totalSec;
+                            const bars = [40, 75, 55, 95, 65, 85, 45, 70, 90, 50, 75, 60];
+                            return (
+                              <div className="flex items-center gap-2.5 py-0.5 min-w-[200px]">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isPlaying) {
+                                      setPlayingVoiceId(null);
+                                    } else {
+                                      setVoiceElapsedSec(0);
+                                      setPlayingVoiceId(msg.id);
+                                      onPlaySound('reaction');
+                                    }
+                                  }}
+                                  className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 transition-colors"
+                                  title={isPlaying ? 'Pause Voice Note' : 'Play Voice Note'}
+                                >
+                                  {isPlaying ? (
+                                    <Pause className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <Play className="w-3.5 h-3.5 ml-0.5" />
+                                  )}
+                                </button>
+                                <div className="flex-1 space-y-1">
+                                  <div className="flex items-end gap-[2px] h-5">
+                                    {bars.map((h, idx) => {
+                                      const filled = isPlaying && idx / bars.length <= progressRatio;
+                                      return (
+                                        <div
+                                          key={idx}
+                                          style={{ height: `${h}%` }}
+                                          className={`w-1 rounded-full transition-colors ${
+                                            filled
+                                              ? 'bg-white'
+                                              : isPlaying
+                                              ? 'bg-white/40 animate-pulse'
+                                              : 'bg-white/55'
+                                          }`}
+                                        />
+                                      );
+                                    })}
+                                  </div>
+                                  <div className="flex items-center justify-between text-[9px] font-mono-jb opacity-80">
+                                    <span>0:{String(shownSec).padStart(2, '0')}</span>
+                                    <span>{isPlaying ? 'Playing' : 'Voice Note'}</span>
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setVoiceSpeed((s) => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1));
+                                  }}
+                                  className="px-1.5 py-0.5 rounded bg-black/25 font-mono-jb text-[9px]"
+                                >
+                                  {voiceSpeed}x
+                                </button>
+                              </div>
+                            );
+                          })()
                         ) : (
                           <div className={`leading-snug break-words ${msg.deleted ? 'italic opacity-65' : ''}`}>
                             {msg.content.split(/(@\w+)/g).map((part, idx) =>
@@ -1427,71 +1732,263 @@ export function AndroidSimulator({
               </div>
             )}
 
-            {/* Emoji & Crimson Sticker Tray */}
-            {showEmojiTray && (
-              <div className={`mx-3 mb-2 p-3 rounded-2xl border space-y-2.5 ${surfaceBg}`}>
-                <div className="flex justify-between">
-                  {['🔥', '❤️', '😂', '⚡', '🛡️', '👀', '🎉', '💯'].map((em) => (
+            {/* Hidden File & Image Pickers */}
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  setPendingImagePreview({
+                    url: String(reader.result || ''),
+                    name: file.name,
+                    sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+                  });
+                  setImageCaptionInput('');
+                  setShowAttachMenu(null);
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+              }}
+            />
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                handleSendFileAttachment(
+                  file.name,
+                  `${Math.max(1, Math.round(file.size / 1024))} KB`
+                );
+                e.target.value = '';
+              }}
+            />
+
+            {/* Quick Photo / File Attachment Chooser */}
+            {showAttachMenu && (
+              <div className={`mx-3 mb-2 p-2.5 rounded-2xl border flex items-center gap-2 z-30 ${surfaceBg}`}>
+                {showAttachMenu === 'photo' ? (
+                  <>
                     <button
-                      key={em}
-                      onClick={() => setInputText((t) => t + em)}
-                      className="text-lg hover:scale-125 transition-transform"
+                      onClick={() => imageInputRef.current?.click()}
+                      className="flex-1 py-2 px-3 rounded-xl bg-[#E11D48]/15 border border-[#FF3B5C]/40 text-xs font-medium text-white flex items-center justify-center gap-1.5"
                     >
-                      {em}
+                      <ImageIcon className="w-3.5 h-3.5 text-[#FF3B5C]" /> Pick Gallery Photo
                     </button>
-                  ))}
-                </div>
-                <div className="border-t border-[#2A1A1F] pt-2">
-                  <div className="text-[10px] font-mono-jb text-[#FF3B5C] mb-1.5">Crimson Sticker Pack</div>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {CRIMSON_STICKERS.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => handleSendSticker(s.glyph, s.label)}
-                        className="p-1.5 rounded-xl bg-[#E11D48]/10 hover:bg-[#E11D48]/25 text-2xl flex items-center justify-center"
-                        title={s.label}
-                      >
-                        {s.glyph}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                    <button
+                      onClick={() => {
+                        setPendingImagePreview({
+                          url: SAMPLE_CAMERA_SVG,
+                          name: 'Crimson_Camera_Shot.jpg',
+                          sizeLabel: '184 KB',
+                        });
+                        setImageCaptionInput('');
+                        setShowAttachMenu(null);
+                      }}
+                      className="flex-1 py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-[#FF3B5C]" /> Sample Shot
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex-1 py-2 px-3 rounded-xl bg-[#E11D48]/15 border border-[#FF3B5C]/40 text-xs font-medium text-white flex items-center justify-center gap-1.5"
+                    >
+                      <Paperclip className="w-3.5 h-3.5 text-[#FF3B5C]" /> Choose Local File
+                    </button>
+                    <button
+                      onClick={() => handleSendFileAttachment('LAN_Specs_v2.pdf', '420 KB')}
+                      className="flex-1 py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-[#FF3B5C]" /> Sample PDF
+                    </button>
+                  </>
+                )}
+                <button onClick={() => setShowAttachMenu(null)} className="p-1.5 text-[#9A7F86]">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             )}
 
-            {/* Floating Glass Input Pill */}
+            {/* 3-Tab Emoji / GIFs / Crimson Sticker Tray */}
+            {showEmojiTray && (
+              <div className={`mx-3 mb-2 p-3 rounded-2xl border space-y-2.5 ${surfaceBg}`}>
+                <div className="flex items-center gap-1.5 border-b border-[#2A1A1F] pb-2">
+                  {(
+                    [
+                      ['emoji', 'Emoji'],
+                      ['gifs', 'GIFs'],
+                      ['stickers', 'Stickers'],
+                    ] as const
+                  ).map(([tabId, label]) => (
+                    <button
+                      key={tabId}
+                      onClick={() => setTrayTab(tabId)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-sora font-semibold transition-colors ${
+                        trayTab === tabId
+                          ? 'crimson-gradient text-white'
+                          : `${mutedText} hover:text-white`
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setShowEmojiTray(false)}
+                    className="ml-auto p-1 text-[#9A7F86] hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {trayTab === 'emoji' && (
+                  <div className="grid grid-cols-8 gap-1.5 py-1">
+                    {['🔥', '❤️', '😂', '⚡', '🛡️', '👀', '🎉', '💯', '😎', '🙏', '🚀', '📡', '💬', '👍', '✨', '👑'].map((em) => (
+                      <button
+                        key={em}
+                        onClick={() => setInputText((t) => t + em)}
+                        className="text-lg hover:scale-125 transition-transform py-0.5"
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {trayTab === 'gifs' && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {CRIMSON_GIFS.map((gif) => (
+                      <button
+                        key={gif.id}
+                        onClick={() => handleSendGif(gif)}
+                        className={`rounded-xl border border-[#FF3B5C]/30 bg-gradient-to-br ${gif.gradient} p-2 text-center hover:scale-[1.03] transition-transform`}
+                      >
+                        <div className="text-2xl animate-pulse">{gif.emoji}</div>
+                        <div className="text-[10px] font-sora font-semibold text-white mt-0.5 truncate">
+                          {gif.label}
+                        </div>
+                        <div className="text-[8px] font-mono-jb text-[#FFE4EA]/80">{gif.sub}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {trayTab === 'stickers' && (
+                  <div>
+                    <div className="text-[10px] font-mono-jb text-[#FF3B5C] mb-1.5">Crimson Sticker Pack</div>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {CRIMSON_STICKERS.map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => handleSendSticker(s.glyph, s.label)}
+                          className="p-1.5 rounded-xl bg-[#E11D48]/10 hover:bg-[#E11D48]/25 text-2xl flex items-center justify-center"
+                          title={s.label}
+                        >
+                          {s.glyph}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Floating Glass Input Pill (WhatsApp-style Recording Bar when active) */}
             <div className="px-2.5 pb-2.5">
               {recordingVoice ? (
-                <div className={`rounded-full border px-3 py-2 flex items-center justify-between ${cardBg}`}>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#FF3B5C] animate-ping" />
-                    <span className="font-mono-jb text-xs text-[#FF3B5C]">
-                      Recording 0:{String(recordingSeconds).padStart(2, '0')}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setRecordingVoice(false);
-                        onPlaySound('rec_stop');
-                      }}
-                      className="text-xs text-[#9A7F86] px-2"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleVoiceToggle}
-                      className="w-9 h-9 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center"
-                    >
-                      <Square className="w-3.5 h-3.5 fill-current" />
-                    </button>
-                  </div>
+                <div
+                  onPointerMove={(e) => {
+                    if (!recordingLocked && micDragStartRef.current) {
+                      const dx = e.clientX - micDragStartRef.current.x;
+                      const dy = e.clientY - micDragStartRef.current.y;
+                      if (dx < -60) {
+                        micDragStartRef.current = null;
+                        cancelVoiceRecording();
+                      } else if (dy < -40) {
+                        micDragStartRef.current = null;
+                        setRecordingLocked(true);
+                      }
+                    }
+                  }}
+                  onPointerUp={() => {
+                    micDragStartRef.current = null;
+                  }}
+                  className={`rounded-full border border-[#FF3B5C]/60 px-3 py-1.5 flex items-center justify-between gap-2 ${cardBg}`}
+                >
+                  {recordingLocked ? (
+                    <>
+                      <button
+                        onClick={cancelVoiceRecording}
+                        className="p-2 rounded-full bg-[#E11D48]/15 text-[#FF3B5C] hover:bg-[#E11D48]/30"
+                        title="Discard Recording"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#FF3B5C] animate-ping" />
+                        <span className="font-mono-jb text-xs text-white">
+                          0:{String(recordingSeconds).padStart(2, '0')}
+                        </span>
+                        <span className="text-[10px] font-mono-jb text-[#FF3B5C]">LOCKED</span>
+                      </div>
+                      <button
+                        onClick={sendVoiceRecording}
+                        className="w-9 h-9 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center shrink-0"
+                        title="Send Voice Note"
+                      >
+                        <Send className="w-4 h-4" />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#FF3B5C] animate-ping shrink-0" />
+                        <span className="font-mono-jb text-xs text-white shrink-0">
+                          0:{String(recordingSeconds).padStart(2, '0')}
+                        </span>
+                        <button
+                          onClick={cancelVoiceRecording}
+                          className="text-[11px] text-[#9A7F86] hover:text-[#FF3B5C] truncate"
+                        >
+                          ◀ Slide / Cancel
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => setRecordingLocked(true)}
+                          className="p-2 rounded-full bg-white/10 text-[#FF3B5C] hover:bg-white/20"
+                          title="Lock Hands-Free"
+                        >
+                          <Unlock className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={sendVoiceRecording}
+                          className="w-9 h-9 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center"
+                          title="Send Voice Note"
+                        >
+                          <Send className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className={`rounded-full border px-2 py-1.5 flex items-center gap-1 backdrop-blur-md ${cardBg}`}>
                   <button
-                    onClick={() => setShowEmojiTray((v) => !v)}
-                    className={`p-2 rounded-full ${mutedText} hover:text-[#FF3B5C]`}
+                    onClick={() => {
+                      setShowAttachMenu(null);
+                      setShowEmojiTray((v) => !v);
+                    }}
+                    className={`p-2 rounded-full ${showEmojiTray ? 'text-[#FF3B5C]' : mutedText} hover:text-[#FF3B5C]`}
+                    title="Emoji, GIFs & Stickers"
                   >
                     <Smile className="w-4 h-4" />
                   </button>
@@ -1500,44 +1997,48 @@ export function AndroidSimulator({
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                     placeholder="Message on LAN…"
-                    className="flex-1 bg-transparent text-xs px-1 focus:outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-xs px-1 focus:outline-none"
                   />
                   <button
                     onClick={() => {
-                      const fMsg: SimMessage = {
-                        id: 'file-' + Date.now(),
-                        roomId: activeRoom.id,
-                        senderId: 'me',
-                        senderName: userProfile.name,
-                        senderColor: '#FF3B5C',
-                        type: 'message',
-                        content: '📄 LAN_Specs_v2.pdf (420 KB)',
-                        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                        isMine: true,
-                        status: 3,
-                        reactions: {},
-                      };
-                      setMessages((p) => [...p, fMsg]);
-                      onPlaySound('sent');
+                      setShowEmojiTray(false);
+                      setShowAttachMenu((m) => (m === 'file' ? null : 'file'));
                     }}
-                    className={`p-1.5 rounded-full ${mutedText} hover:text-[#FF3B5C]`}
+                    className={`p-1.5 rounded-full shrink-0 ${showAttachMenu === 'file' ? 'text-[#FF3B5C]' : mutedText} hover:text-[#FF3B5C]`}
                     title="Attach File"
                   >
                     <Paperclip className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={handleSendImageAttachment}
-                    className={`p-1.5 rounded-full ${mutedText} hover:text-[#FF3B5C]`}
-                    title="Send Photo"
+                    onClick={() => {
+                      setShowEmojiTray(false);
+                      setShowAttachMenu((m) => (m === 'photo' ? null : 'photo'));
+                    }}
+                    className={`p-1.5 rounded-full shrink-0 ${showAttachMenu === 'photo' ? 'text-[#FF3B5C]' : mutedText} hover:text-[#FF3B5C]`}
+                    title="Send Photo with Preview"
                   >
                     <Camera className="w-4 h-4" />
                   </button>
-                  <button
-                    onClick={inputText.trim() ? handleSendMessage : handleVoiceToggle}
-                    className="w-9 h-9 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center active:scale-90 transition-transform shrink-0"
-                  >
-                    {inputText.trim() ? <Send className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                  </button>
+                  {inputText.trim() ? (
+                    <button
+                      onClick={handleSendMessage}
+                      className="w-9 h-9 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                      title="Send Message"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      onPointerDown={(e) => {
+                        micDragStartRef.current = { x: e.clientX, y: e.clientY };
+                      }}
+                      onClick={startVoiceRecording}
+                      className="w-9 h-9 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                      title="Record Voice Note (WhatsApp Style)"
+                    >
+                      <Mic className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -1602,6 +2103,55 @@ export function AndroidSimulator({
               </div>
             )}
 
+            {/* Photo Preview Before Send Modal */}
+            {pendingImagePreview && (
+              <div className="absolute inset-0 z-50 bg-[#0B0709] flex flex-col justify-between p-4">
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => {
+                      setPendingImagePreview(null);
+                      setImageCaptionInput('');
+                    }}
+                    className="p-2 rounded-full bg-white/10 text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                  <div className="text-center">
+                    <div className="font-sora font-semibold text-xs text-white">Preview Photo</div>
+                    <div className="font-mono-jb text-[10px] text-[#9A7F86]">
+                      {pendingImagePreview.name} · {pendingImagePreview.sizeLabel}
+                    </div>
+                  </div>
+                  <div className="w-8" />
+                </div>
+
+                <div className="flex-1 flex items-center justify-center py-4 overflow-hidden">
+                  <img
+                    src={pendingImagePreview.url}
+                    alt="Preview before send"
+                    className="max-h-full max-w-full rounded-2xl border border-[#FF3B5C]/40 object-contain"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pb-2">
+                  <input
+                    value={imageCaptionInput}
+                    onChange={(e) => setImageCaptionInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleConfirmSendImage()}
+                    placeholder="Add a caption before sending…"
+                    className="flex-1 px-4 py-2.5 rounded-full bg-[#1E1216] border border-[#2A1A1F] text-xs text-white focus:outline-none focus:border-[#E11D48]"
+                  />
+                  <button
+                    onClick={handleConfirmSendImage}
+                    className="w-10 h-10 rounded-full crimson-gradient crimson-glow text-white flex items-center justify-center shrink-0"
+                    title="Send Photo"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Full-screen Image Pinch-Zoom Lightbox */}
             {lightboxImage && (
               <div className="absolute inset-0 z-50 bg-black flex flex-col justify-between p-4">
@@ -1611,10 +2161,18 @@ export function AndroidSimulator({
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="rounded-2xl bg-gradient-to-br from-[#FF3B5C]/40 via-[#150D10] to-[#9F1239]/50 border border-white/10 h-72 flex flex-col items-center justify-center">
-                  <Camera className="w-12 h-12 text-white/80 mb-2" />
-                  <span className="font-sora text-sm text-white">LAN Image Asset</span>
-                </div>
+                {lightboxImage.url ? (
+                  <img
+                    src={lightboxImage.url}
+                    alt={lightboxImage.caption}
+                    className="max-h-80 w-full rounded-2xl border border-white/10 object-contain"
+                  />
+                ) : (
+                  <div className="rounded-2xl bg-gradient-to-br from-[#FF3B5C]/40 via-[#150D10] to-[#9F1239]/50 border border-white/10 h-72 flex flex-col items-center justify-center">
+                    <Camera className="w-12 h-12 text-white/80 mb-2" />
+                    <span className="font-sora text-sm text-white">LAN Image Asset</span>
+                  </div>
+                )}
                 <p className="text-xs text-center text-white/80 pb-4">{lightboxImage.caption}</p>
               </div>
             )}

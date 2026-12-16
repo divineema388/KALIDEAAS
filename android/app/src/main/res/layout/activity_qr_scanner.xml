@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/amoled_bg">
+
+    <androidx.camera.view.PreviewView
+        android:id="@+id/previewViewQr"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Crimson Noir Scanner Frame Overlay -->
+    <View
+        android:layout_width="250dp"
+        android:layout_height="250dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_qr_card" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <ImageButton
+            android:id="@+id/btnCloseQrScanner"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_system_pill"
+            android:contentDescription="Close Scanner"
+            android:src="@drawable/ic_back_arrow" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFamily="@font/font_sora_bold"
+            android:text="Scan Room QR"
+            android:textColor="@color/noir_text_white"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="48dp"
+        android:background="@drawable/bg_system_pill"
+        android:fontFamily="@font/font_mono"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:text="Point camera at Host QR code"
+        android:textColor="@color/noir_text_primary"
+        android:textSize="12sp" />
+
+</FrameLayout>

@@ -74,6 +74,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.QrScannerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CrimsonNoir.Amoled" />
+
+        <activity
             android:name=".activities.ChatActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
